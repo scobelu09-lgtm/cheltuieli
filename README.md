@@ -1,5 +1,7 @@
 # Cheltuieli
 
+**Aplicația:** https://scobelu09-lgtm.github.io/cheltuieli/ (deschide în Safari pe iPhone → Partajează → „Adaugă pe ecranul principal”)
+
 Aplicație web pentru iPhone, instalabilă pe ecranul principal (PWA). Ține evidența cheltuielilor și abonamentelor, personal și pentru firmă (SRL). Se uită la ce urmează și îți face recomandări.
 
 - **Datele stau doar pe telefon** (IndexedDB). Nu există server și nici cont.
