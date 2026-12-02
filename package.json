@@ -1,0 +1,12 @@
+{
+  "name": "cheltuieli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Evidența cheltuielilor personale și ale firmei – aplicație web pentru iPhone",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "node tools/serve.mjs",
+    "icons": "node tools/make-icons.mjs"
+  }
+}

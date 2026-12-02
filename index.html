@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cheltuieli</title>
+  <meta name="description" content="Evidența cheltuielilor, abonamentelor și economiilor – personal și firmă">
+  <meta name="theme-color" content="#f6f5f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Cheltuieli">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+  <!-- Descarcă toate modulele deodată, nu unul după altul -->
+  <link rel="modulepreload" href="js/app.js">
+  <link rel="modulepreload" href="js/db.js">
+  <link rel="modulepreload" href="js/defaults.js">
+  <link rel="modulepreload" href="js/calc.js">
+  <link rel="modulepreload" href="js/advice.js">
+  <link rel="modulepreload" href="js/format.js">
+  <link rel="modulepreload" href="js/charts.js">
+  <link rel="modulepreload" href="js/ui/common.js">
+  <link rel="modulepreload" href="js/ui/firm.js">
+  <link rel="modulepreload" href="js/ui/forms.js">
+  <link rel="modulepreload" href="js/ui/goals.js">
+  <link rel="modulepreload" href="js/ui/home.js">
+  <link rel="modulepreload" href="js/ui/savings.js">
+  <link rel="modulepreload" href="js/ui/settings.js">
+  <link rel="modulepreload" href="js/ui/stats.js">
+  <link rel="modulepreload" href="js/ui/subs.js">
+  <link rel="modulepreload" href="js/ui/withdrawals.js">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-row">
+      <button type="button" id="account-btn" class="account-btn" data-act="account-menu" aria-label="Schimbă contul">
+        <span class="acc-ic" id="acc-ic">👤</span><span class="acc-name" id="acc-name">Personal</span><span class="acc-caret">▾</span>
+      </button>
+      <button type="button" id="settings-btn" class="icon-btn" data-act="go" data-arg="setari" aria-label="Setări">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Zm7.43-2.53a7.8 7.8 0 0 0 0-1.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.4 7.4 0 0 0-1.68-.97l-.36-2.54A.5.5 0 0 0 14.14 2h-3.84a.5.5 0 0 0-.5.42l-.36 2.54c-.6.24-1.17.57-1.68.97l-2.39-.96a.5.5 0 0 0-.6.22L2.85 8.51a.5.5 0 0 0 .12.64L5 10.73a7.8 7.8 0 0 0 0 1.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.51.4 1.08.73 1.68.97l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54c.6-.24 1.17-.57 1.68-.97l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58Z"/></svg>
+      </button>
+    </div>
+    <h1 id="title">Acasă</h1>
+  </header>
+
+  <main id="main"></main>
+
+  <nav class="tabbar" id="tabbar" aria-label="Navigare"></nav>
+
+  <button type="button" class="fab" data-act="open-add" data-arg="expense" aria-label="Adaugă">+</button>
+
+  <div id="sheet" hidden>
+    <div class="sheet-backdrop" data-act="close-sheet"></div>
+    <div class="sheet-panel" role="dialog" aria-modal="true">
+      <div class="sheet-top"><span class="sheet-grip"></span>
+        <button type="button" class="icon-btn sheet-close" data-act="close-sheet" aria-label="Închide">✕</button></div>
+      <div id="sheet-body"></div>
+    </div>
+  </div>
+  <div id="toast" role="status" hidden></div>
+
+  <noscript>Aplicația are nevoie de JavaScript.</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
