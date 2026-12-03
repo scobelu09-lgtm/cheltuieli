@@ -390,3 +390,27 @@ main { contain: layout style; }
 .search-ic { font-size: 16px; opacity: .7; }
 .search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); padding: 12px 0; outline: none; -webkit-appearance: none; appearance: none; }
 .tbl .num { text-align: right; }
+
+/* v1.8 – rezumatul lunii */
+.sum-acc { margin: 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+.sum-lead { margin: 4px 0 12px; font-size: 16px; line-height: 1.45; }
+.sum-lead b, .sum-goals b { font-weight: 750; }
+.sum-lead .neg, .sum-tbl .neg { color: var(--neg); }
+.sum-tbl td, .sum-tbl th { padding-left: 4px; padding-right: 4px; }
+.sum-tbl td:first-child, .sum-tbl th:first-child { padding-left: 0; }
+.sum-tbl td:last-child, .sum-tbl th:last-child { padding-right: 0; }
+.sum-tbl tr[data-act] { cursor: pointer; }
+.sum-tbl .muted { color: var(--muted); white-space: nowrap; }
+.tbl th.num { text-align: right; }
+.wf .wf-link { stroke: var(--muted); stroke-dasharray: 2 2; }
+.wf-val { font-size: 10px; fill: var(--ink); font-weight: 600; }
+.sum-goals { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sum-goals .line { padding: 0 0 4px; font-size: 14px; }
+.sum-goals .hint { margin-top: 4px; }
+.sum-notes { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; font-size: 14px; line-height: 1.4; }
+.sum-notes li { display: flex; gap: 8px; }
+.summary-card { display: flex; align-items: center; gap: 12px; }
+.summary-card .sc-ic { font-size: 26px; }
+.summary-card .sc-body { flex: 1; min-width: 0; }
+.summary-card .sc-title { font-weight: 700; margin: 0; }
+.summary-card .sc-sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); }

@@ -1,4 +1,4 @@
-import { addDays, availableToWithdraw, byProfile, dateInMonth, monthKey, monthTotals, firmYear, quarterOf, DEFAULT_TAX } from '../calc.js';
+import { addDays, availableToWithdraw, byProfile, dateInMonth, monthKey, monthTotals, firmYear, quarterOf, DEFAULT_TAX, monthSummary, shiftMonthKey } from '../calc.js';
 import { freeUntilSalary, upcoming, overduePlanned, recommendations, detectHabits, salaryConfigured, salaryPrompt, salaryFor, revenuePrompt } from '../advice.js';
 import { lei, shortDate, esc, monthLabel } from '../format.js';
 import { card, cat, eventRow, txRow, stat, emptyList, linkBtn } from './common.js';
@@ -85,11 +85,31 @@ function totalCards(s, today) {
   </div>`;
 }
 
+/** În primele 7 zile ale lunii: rezumatul lunii trecute e gata. „Am înțeles” îl ascunde. */
+function summaryCard(s, today, profile) {
+  if (Number(today.slice(8, 10)) > 7) return '';
+  const key = shiftMonthKey(monthKey(today), -1);
+  const id = `summary-${key}`;
+  if ((s.dismissed || []).includes(id)) return '';
+  const sum = monthSummary(s, key, profile);
+  if (!sum.income && !sum.expense && !sum.saved) return '';
+  const month = monthLabel(key, { year: false });
+  return `<section class="card">
+    <div class="summary-card"><span class="sc-ic">📊</span>
+      <div class="sc-body"><p class="sc-title">Rezumatul lunii ${month} e gata</p>
+        <p class="sc-sub">Venit ${lei(sum.income)} · Cheltuit ${lei(sum.expense)} · Rămas ${lei(sum.left)}</p></div></div>
+    <div class="rec-acts"><button type="button" class="btn small primary" data-act="open-summary" data-arg="${key}">Vezi rezumatul</button>
+      <button type="button" class="btn small ghost" data-act="dismiss" data-arg="${id}">Am înțeles</button></div>
+  </section>`;
+}
+
 export function render({ s, profile, today, ui }) {
   const parts = [];
   if (profile === 'personal') parts.push(salaryAsk(s, today), personalHero(s, today));
   if (profile === 'firma') parts.push(revenueAsk(s, today), firmHero(s, today));
   if (profile === 'all') parts.push(salaryAsk(s, today), revenueAsk(s, today), totalCards(s, today));
+
+  parts.push(summaryCard(s, today, profile));
 
   // 2. Recomandări
   const recs = recommendations(s, today, profile, { habits: false, limit: 2 });

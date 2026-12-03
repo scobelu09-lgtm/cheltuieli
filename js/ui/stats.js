@@ -47,6 +47,7 @@ export function render({ s, profile, today, ui }) {
     <h2>${monthLabel(key)}</h2>
     <button type="button" class="icon-btn" data-act="stats-month" data-arg="${shiftMonthKey(key, 1)}" aria-label="Luna următoare" ${key >= cur ? 'disabled' : ''}>›</button>
   </div>
+  <button type="button" class="btn wide" data-act="open-summary" data-arg="${key}">📊 Rezumatul lunii ${monthLabel(key, { year: false })}</button>
   ${card('', `<div class="stats3">${stat('Venituri', lei(mt.income))}${stat('Cheltuieli', lei(mt.expense))}${stat('Economisit', mt.savingsRate == null ? '–' : pct(mt.savingsRate), mt.balance < 0 ? 'neg' : '')}</div>`)}
   ${card('Pe ce s-au dus banii', donut(cats))}
   ${card('Ultimele 12 luni', `${monthBars(lastMonths(s.transactions, cur, profile), { selected: key })}<p class="hint">Atinge o lună ca s-o deschizi.</p>`)}

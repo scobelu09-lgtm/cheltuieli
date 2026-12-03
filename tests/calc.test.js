@@ -4,7 +4,7 @@ import {
   addMonths, monthTotals, byCategory, subMonthlyCost, subscriptionsSummary, subOccurrences,
   chargeDueSubscriptions, budgetStatus, rule503020, goalMonthlyNeeded, cassOnDividends,
   firmYear, microDueDate, parseAmount, DEFAULT_TAX, loanOccurrences, loanInfo, loansSummary, chargeDueLoans,
-  dividendCalc, dividendTaxDue, availableToWithdraw, payPlanned, searchTx, fold,
+  dividendCalc, dividendTaxDue, availableToWithdraw, payPlanned, searchTx, fold, monthSummary,
 } from '../js/calc.js';
 import { backupReminder, overduePlanned, payPeriod, freeUntilSalary, detectHabits, upcoming, recommendations, salaryFor, salaryPrompt, revenuePrompt } from '../js/advice.js';
 import { defaultCategories } from '../js/defaults.js';
@@ -362,4 +362,46 @@ test('backup: memento după 30 de zile sau la o săptămână de la prima înreg
   const hidden = recommendations({ ...st, dismissed: [rec.id] }, '2026-12-20', 'firma', { limit: 5 });
   assert.ok(!hidden.some((x) => x.id.startsWith('backup-')), '„Am înțeles” îl ascunde în luna asta');
   assert.ok(recommendations({ ...st, dismissed: [rec.id] }, '2027-01-02', 'firma', { limit: 5 }).some((x) => x.id.startsWith('backup-')), 'revine luna viitoare');
+});
+
+test('rezumatul lunii: economiile separat, categorii vs. luna trecută și buget, săptămâni, top, obiective, total pe conturi', () => {
+  let n = 0;
+  const T = (date, amount, category, extra = {}) => ({ id: 't' + (++n), profile: 'personal', type: 'expense', amount, category, date, note: '', ...extra });
+  const st = baseState({
+    budgets: { personal: { mancare: 1000 }, firma: {} },
+    goals: [{ id: 'g1', name: 'Vacanță', target: 3000, saved: 900, profile: 'personal' }, { id: 'g2', name: 'Laptop', target: 0, saved: 0 }],
+    transactions: [
+      T('2026-11-14', 8000, 'salariu', { type: 'income' }),
+      T('2026-11-01', 2000, 'chirie'),
+      T('2026-11-05', 700, 'mancare'),
+      T('2026-11-20', 450, 'mancare'),
+      T('2026-11-30', 100, 'transport'),
+      T('2026-11-15', 500, 'economii', { goalId: 'g1' }),
+      T('2026-10-03', 900, 'mancare'),
+      T('2026-10-10', 300, 'distractie'),
+      T('2026-10-14', 7500, 'salariu', { type: 'income' }),
+      T('2026-11-10', 5000, 'incasari', { type: 'income', profile: 'firma' }),
+      T('2026-11-12', 400, 'software', { profile: 'firma' }),
+    ],
+  });
+  const p = monthSummary(st, '2026-11', 'personal');
+  assert.deepEqual([p.income, p.expense, p.saved, p.left], [8000, 3250, 500, 4250]);
+  assert.equal(p.leftPct, 4250 / 8000);
+  assert.deepEqual(p.prev, { income: 7500, expense: 1200, saved: 0, left: 6300 });
+  assert.deepEqual(p.cats.map((c) => [c.category, c.spent, c.prev, c.diff, c.budget]), [
+    ['chirie', 2000, 0, 2000, null],
+    ['mancare', 1150, 900, 250, 1000],
+    ['transport', 100, 0, 100, null],
+    ['distractie', 0, 300, -300, null],
+  ]);
+  assert.deepEqual(p.weeks.map((w) => [w.from, w.to, w.total]), [[1, 7, 2700], [8, 14, 0], [15, 21, 450], [22, 28, 0], [29, 30, 100]]);
+  assert.deepEqual(p.top.map((t) => t.amount), [2000, 700, 450, 100]);
+  assert.deepEqual(p.goals, [{ id: 'g1', name: 'Vacanță', target: 3000, saved: 900, profile: 'personal', thisMonth: 500 }]);
+  assert.equal(p.split, null);
+
+  const all = monthSummary(st, '2026-11', 'all');
+  assert.equal(all.income, 13000);
+  assert.deepEqual(all.split.firma, { income: 5000, expense: 400, saved: 0, left: 4600 });
+  assert.equal(all.split.personal.left, 4250);
+  assert.equal(monthSummary(st, '2027-02', 'personal').weeks.length, 4); // februarie are 28 de zile
 });

@@ -13,6 +13,7 @@ import * as savings from './ui/savings.js';
 import * as firm from './ui/firm.js';
 import * as settings from './ui/settings.js';
 import * as forms from './ui/forms.js';
+import * as summary from './ui/summary.js';
 
 const ROUTES = {
   acasa: { title: 'Acasă', icon: '🏠', screen: home },
@@ -23,6 +24,7 @@ const ROUTES = {
   retrageri: { title: 'Retrageri', icon: '💸', screen: withdrawals },
   taxe: { title: 'Taxe', icon: '🏛️', screen: firm },
   setari: { title: 'Setări', icon: '⚙️', screen: settings },
+  rezumat: { title: 'Rezumatul lunii', icon: '📊', screen: summary },
 };
 
 // Fiecare cont are meniul lui de jos.
@@ -366,6 +368,17 @@ const actions = {
     else render();
   },
   'clear-search': () => { ui.query = ''; render(); },
+  'open-summary': (key) => {
+    ui.summaryMonth = key || summary.defaultMonth(ui.today);
+    if (ui.route !== 'rezumat') location.hash = '#/rezumat';
+    else render();
+  },
+  'summary-month': (key) => {
+    if (key > monthKey(ui.today)) return;
+    ui.summaryMonth = key;
+    render();
+    window.scrollTo(0, 0);
+  },
   'firm-year': (y) => { ui.firmYear = Number(y); render(); },
 
   'add-cat': (arg) => {

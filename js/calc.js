@@ -134,6 +134,80 @@ export function lastMonths(transactions, endKey, profile, count = 12) {
   return out;
 }
 
+// ---------- Rezumatul lunii ----------
+const SAVINGS_CAT = 'economii';
+
+/** Venit, cheltuit (fără banii puși deoparte), pus deoparte și rămas, pentru o lună. */
+function monthMoney(transactions, key, profile) {
+  let income = 0;
+  let expense = 0;
+  let saved = 0;
+  for (const t of byProfile(transactions, profile)) {
+    if (monthKey(t.date) !== key) continue;
+    if (t.type === 'income') income += t.amount;
+    else if (t.category === SAVINGS_CAT) saved += t.amount;
+    else expense += t.amount;
+  }
+  return { income: round2(income), expense: round2(expense), saved: round2(saved), left: round2(income - expense - saved) };
+}
+
+/**
+ * Tot ce trebuie pentru pagina „Rezumatul lunii”, pe cont (personal | firma | all).
+ * Banii puși deoparte (categoria „Economii”) nu intră la cheltuieli: apar separat.
+ */
+export function monthSummary(state, key, profile) {
+  const prevKey = shiftMonthKey(key, -1);
+  const cur = monthMoney(state.transactions, key, profile);
+  const prev = monthMoney(state.transactions, prevKey, profile);
+  const inMonth = byProfile(state.transactions, profile).filter((t) => monthKey(t.date) === key);
+  const spending = inMonth.filter((t) => t.type === 'expense' && t.category !== SAVINGS_CAT);
+
+  // Pe categorii: luna asta, luna trecută și bugetul.
+  const budgets = profile === 'all'
+    ? { ...(state.budgets?.personal || {}), ...(state.budgets?.firma || {}) }
+    : (state.budgets?.[profile] || {});
+  const curCats = new Map(byCategory(state.transactions, key, profile).map((x) => [x.category, x.total]));
+  const prevCats = new Map(byCategory(state.transactions, prevKey, profile).map((x) => [x.category, x.total]));
+  curCats.delete(SAVINGS_CAT);
+  prevCats.delete(SAVINGS_CAT);
+  const cats = [...new Set([...curCats.keys(), ...prevCats.keys()])]
+    .map((category) => {
+      const spent = curCats.get(category) || 0;
+      const before = prevCats.get(category) || 0;
+      return { category, spent, prev: before, diff: round2(spent - before), budget: budgets[category] > 0 ? budgets[category] : null };
+    })
+    .sort((a, b) => b.spent - a.spent || b.prev - a.prev);
+
+  // Pe săptămâni: 1–7, 8–14, 15–21, 22–28, 29–sfârșit.
+  const [y, m] = key.split('-').map(Number);
+  const dim = daysInMonth(y, m - 1);
+  const weeks = [];
+  for (let from = 1; from <= dim; from += 7) weeks.push({ from, to: Math.min(from + 6, dim), total: 0 });
+  for (const t of spending) weeks[Math.min(weeks.length - 1, Math.floor((Number(t.date.slice(8, 10)) - 1) / 7))].total += t.amount;
+  for (const w of weeks) w.total = round2(w.total);
+
+  const top = spending.slice().sort((a, b) => b.amount - a.amount || (a.date < b.date ? -1 : 1)).slice(0, 5);
+
+  // Obiective: progresul și cât ai pus luna asta (doar la personal se înregistrează ca plată).
+  const goals = byProfile((state.goals || []).map((g) => ({ ...g, profile: g.profile || 'personal' })), profile)
+    .filter((g) => g.target > 0)
+    .map((g) => ({
+      id: g.id, name: g.name, target: g.target, saved: g.saved || 0, profile: g.profile,
+      thisMonth: round2(inMonth.filter((t) => t.goalId === g.id).reduce((s, t) => s + t.amount, 0)),
+    }));
+
+  const split = profile === 'all'
+    ? { personal: monthMoney(state.transactions, key, 'personal'), firma: monthMoney(state.transactions, key, 'firma') }
+    : null;
+
+  return {
+    key, prevKey, ...cur, prev,
+    leftPct: cur.income > 0 ? cur.left / cur.income : null,
+    prevLeftPct: prev.income > 0 ? prev.left / prev.income : null,
+    cats, weeks, top, goals, split,
+  };
+}
+
 // ---------- Abonamente ----------
 export function subMonthlyCost(sub) {
   return sub.cycle === 'yearly' ? sub.amount / 12 : sub.amount;

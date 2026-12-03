@@ -15,6 +15,7 @@ export function render({ s, today, ui }) {
   const line = (l, v, cls = '') => `<div class="line ${cls}"><span>${l}</span><span>${v}</span></div>`;
 
   return `
+  <button type="button" class="btn wide" data-act="open-summary" data-arg="">📊 Rezumatul lunii trecute</button>
   ${card('De plătit în următoarele 3 luni', ev.length ? `<ul class="list">${ev.map((e) => eventRow(e, { today })).join('')}</ul>` : emptyList('Nicio taxă de plătit în perioada asta.'))}
 
   <div class="month-nav">
