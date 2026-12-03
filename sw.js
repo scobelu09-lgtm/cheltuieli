@@ -1,12 +1,12 @@
 // Service worker: păstrează aplicația în cache ca să meargă offline.
 // La fiecare modificare a fișierelor, crește VERSION ca telefonul să ia versiunea nouă.
-const VERSION = 'v1.9.0';
+const VERSION = 'v1.10.0';
 const CACHE = `cheltuieli-${VERSION}`;
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
   './js/app.js', './js/db.js', './js/calc.js', './js/advice.js', './js/format.js', './js/charts.js', './js/defaults.js',
   './js/ui/common.js', './js/ui/forms.js', './js/ui/home.js', './js/ui/stats.js', './js/ui/subs.js',
-  './js/ui/savings.js', './js/ui/firm.js', './js/ui/settings.js', './js/ui/withdrawals.js', './js/ui/goals.js', './js/ui/summary.js', './js/pdf.js',
+  './js/ui/savings.js', './js/ui/firm.js', './js/ui/settings.js', './js/ui/withdrawals.js', './js/ui/goals.js', './js/ui/summary.js', './js/pdf.js', './js/undo.js',
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png',
 ];
 

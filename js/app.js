@@ -7,6 +7,7 @@ import * as withdrawals from './ui/withdrawals.js';
 import * as goals from './ui/goals.js';
 import { lei, monthLabel, longDate, esc as escHtml } from './format.js';
 import { summaryPdf } from './pdf.js';
+import { createUndo } from './undo.js';
 import * as home from './ui/home.js';
 import * as stats from './ui/stats.js';
 import * as subs from './ui/subs.js';
@@ -37,6 +38,7 @@ const ACCOUNTS = {
 const tabTitle = (r) => ROUTES[r].title;
 
 let s = defaultState();
+const undo = createUndo();
 const ui = { route: 'acasa', statsMonth: null, firmYear: null, addKind: 'expense', addProfile: null, persisted: false, today: todayISO() };
 
 const $ = (sel) => document.querySelector(sel);
@@ -58,6 +60,8 @@ function chargeSubs() {
 const chargedMsg = (n) => `Am trecut automat la cheltuieli ${n} ${n === 1 ? 'plată' : 'plăți'} (abonamente/rate)`;
 
 function update(fn, { chargeSubs: charge = false } = {}) {
+  // Orice altă modificare face ca „Anulează” să nu mai aibă sens (ar șterge-o și pe ea).
+  if (undo.pending) { undo.clear(); hideToast(); }
   fn(s);
   if (charge) {
     const created = chargeSubs();
@@ -152,12 +156,28 @@ function closeSheet() {
 })();
 
 let toastTimer;
-function toast(text) {
+function toast(text, { undoable = false } = {}) {
   const el = $('#toast');
-  el.textContent = text;
+  el.innerHTML = `<span>${escHtml(text)}</span>${undoable ? '<button type="button" class="toast-undo" data-act="undo">Anulează</button>' : ''}`;
+  el.classList.toggle('has-undo', undoable);
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+  toastTimer = setTimeout(hideToast, undoable ? 6000 : 2600);
+}
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  $('#toast').hidden = true;
+  undo.clear(); // după ce dispare mesajul, ștergerea rămâne definitivă
+}
+
+/** Șterge fără întrebare, dar cu „Anulează” câteva secunde. */
+function removeWithUndo(message, fn) {
+  const before = structuredClone(s);
+  update(fn);
+  undo.save(before);
+  closeSheet();
+  toast(message, { undoable: true });
 }
 
 /** Arată doar categoriile potrivite cu profilul și tipul alese în formular. */
@@ -273,8 +293,7 @@ const actions = {
 
   'edit-tx': (id) => openSheet(forms.txForm(s, findBy(s.transactions, id)), { focus: false }),
   'del-tx': (id) => {
-    if (!confirm('Ștergi tranzacția?')) return;
-    update((st) => {
+    removeWithUndo('Tranzacție ștearsă', (st) => {
       const t = findBy(st.transactions, id);
       if (t?.goalId) {
         const g = findBy(st.goals, t.goalId);
@@ -282,7 +301,6 @@ const actions = {
       }
       st.transactions = st.transactions.filter((x) => x.id !== id);
     });
-    closeSheet();
   },
 
   'pay-tab': (tab) => { ui.payTab = tab; render(); },
@@ -290,29 +308,23 @@ const actions = {
   'toggle-upcoming': () => { ui.allUpcoming = !ui.allUpcoming; render(); },
   'edit-loan': (id) => openSheet(forms.loanForm(s, findBy(s.loans, id)), { focus: false }),
   'del-loan': (id) => {
-    if (!confirm('Ștergi creditul? Ratele deja înregistrate rămân la cheltuieli.')) return;
-    update((st) => { st.loans = st.loans.filter((x) => x.id !== id); });
-    closeSheet();
+    removeWithUndo('Credit șters (ratele plătite rămân)', (st) => { st.loans = st.loans.filter((x) => x.id !== id); });
   },
   'edit-sub': (id) => openSheet(forms.subForm(s, findBy(s.subscriptions, id)), { focus: false }),
   'del-sub': (id) => {
-    if (!confirm('Ștergi abonamentul? Plățile deja înregistrate rămân.')) return;
-    update((st) => { st.subscriptions = st.subscriptions.filter((x) => x.id !== id); });
-    closeSheet();
+    removeWithUndo('Abonament șters (plățile făcute rămân)', (st) => { st.subscriptions = st.subscriptions.filter((x) => x.id !== id); });
   },
 
   'edit-planned': (id) => openSheet(forms.plannedForm(s, findBy(s.planned, id)), { focus: false }),
   'del-planned': (id) => {
-    if (!confirm('Ștergi plata planificată?')) return;
-    update((st) => { st.planned = st.planned.filter((x) => x.id !== id); });
-    closeSheet();
+    removeWithUndo('Plată planificată ștearsă', (st) => { st.planned = st.planned.filter((x) => x.id !== id); });
   },
   // „Plătit” deschide o fereastră în care poți corecta suma și data.
   'planned-paid': (id) => {
     const p = findBy(s.planned, id);
     if (p) openSheet(forms.payPlannedForm(p, ui.today), { focus: false });
   },
-  'planned-skip': (id) => update((st) => {
+  'planned-skip': (id) => removeWithUndo('Scoasă din „De confirmat”', (st) => {
     const p = findBy(st.planned, id);
     if (p.yearly) p.date = addMonths(p.date, 12);
     else st.planned = st.planned.filter((x) => x.id !== id);
@@ -326,16 +338,12 @@ const actions = {
   },
   'habit-no': (key) => update((st) => { st.habits.push({ id: uid(), key, status: 'dismissed' }); }),
   'edit-habit': (id) => openSheet(forms.habitForm(s, findBy(s.habits, id)), { focus: false }),
-  'del-habit': (id) => {
-    update((st) => { findBy(st.habits, id).status = 'dismissed'; });
-    closeSheet();
-  },
+  'del-habit': (id) => removeWithUndo('Plata lunară scoasă din „Ce urmează”', (st) => { findBy(st.habits, id).status = 'dismissed'; }),
 
   'revenue-none': (key) => update((st) => { st.settings.revenueNone = { ...(st.settings.revenueNone || {}), [key]: true }; }),
   'withdraw-mode': (m) => { ui.wMode = m; render(); },
   'del-withdrawal': (id) => {
-    if (!confirm('Ștergi retragerea? Se șterge și venitul de la Personal.')) return;
-    update((st) => {
+    removeWithUndo('Retragere ștearsă (și venitul de la Personal)', (st) => {
       st.withdrawals = st.withdrawals.filter((w) => w.id !== id);
       st.transactions = st.transactions.filter((t) => t.withdrawalId !== id);
     });
@@ -347,13 +355,20 @@ const actions = {
   }),
 
   dismiss: (id) => update((st) => { st.dismissed = [...st.dismissed, id].slice(-300); }),
+  undo: () => {
+    const before = undo.take();
+    if (!before) return;
+    s = before;
+    hideToast();
+    saveState(s);
+    render();
+    toast('Refăcut ↩︎');
+  },
 
   'new-goal': () => openSheet(forms.goalForm(null)),
   'edit-goal': (id) => openSheet(forms.goalForm(findBy(s.goals, id)), { focus: false }),
   'del-goal': (id) => {
-    if (!confirm('Ștergi obiectivul?')) return;
-    update((st) => { st.goals = st.goals.filter((x) => x.id !== id); });
-    closeSheet();
+    removeWithUndo('Obiectiv șters', (st) => { st.goals = st.goals.filter((x) => x.id !== id); });
   },
   'goal-deposit': (arg) => {
     const [id, amount] = String(arg).split(':');
@@ -415,8 +430,7 @@ const actions = {
   'del-cat': (id) => {
     const used = s.transactions.some((t) => t.category === id) || s.subscriptions.some((x) => x.category === id) || s.planned.some((x) => x.category === id);
     if (used) return toast('Categoria e folosită. Poți doar s-o redenumești.');
-    if (!confirm('Ștergi categoria?')) return;
-    update((st) => { st.categories = st.categories.filter((c) => c.id !== id); });
+    removeWithUndo('Categorie ștearsă', (st) => { st.categories = st.categories.filter((c) => c.id !== id); });
   },
 
   'export-backup': async () => {
@@ -571,6 +585,7 @@ document.addEventListener('keydown', (e) => {
 addEventListener('hashchange', route);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
+  if (undo.pending) hideToast();
   const created = chargeSubs();
   if (created.length) saveState(s);
   if (created.length || ui.today !== todayISO()) render();

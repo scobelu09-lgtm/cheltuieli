@@ -418,3 +418,8 @@ main { contain: layout style; }
 .pie-slice { stroke: var(--surface); stroke-width: 1.5; }
 .sum-pdf { margin-top: 12px; }
 .sum-close { margin-top: 10px; }
+
+/* v1.10 – „Anulează” după ștergere */
+#toast.has-undo { display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 16px; width: max-content; }
+.toast-undo { border: 0; background: none; color: var(--accent-soft, #9fe1cb); font: inherit; font-weight: 800; font-size: 15px; padding: 10px 12px; min-height: 44px; border-radius: 10px; cursor: pointer; }
+.toast-undo:active { opacity: .6; }
