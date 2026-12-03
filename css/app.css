@@ -383,3 +383,10 @@ main { contain: layout style; }
 .row:active, .loan:active, .goal-h:active, .acc-row:active { background-color: var(--surface-2); }
 .link:active, .tabbar a:active, .chip span:active, .seg span:active, .mini-seg button:active { opacity: .55; }
 .row, .loan { margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 10px; }
+
+/* v1.7 – căutare în Statistici */
+.search { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0 12px; margin-bottom: 12px; }
+.search:focus-within { outline: 2px solid var(--accent); border-color: transparent; }
+.search-ic { font-size: 16px; opacity: .7; }
+.search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 16px; color: var(--ink); padding: 12px 0; outline: none; -webkit-appearance: none; appearance: none; }
+.tbl .num { text-align: right; }

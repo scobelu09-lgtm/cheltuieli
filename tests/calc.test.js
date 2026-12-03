@@ -4,9 +4,9 @@ import {
   addMonths, monthTotals, byCategory, subMonthlyCost, subscriptionsSummary, subOccurrences,
   chargeDueSubscriptions, budgetStatus, rule503020, goalMonthlyNeeded, cassOnDividends,
   firmYear, microDueDate, parseAmount, DEFAULT_TAX, loanOccurrences, loanInfo, loansSummary, chargeDueLoans,
-  dividendCalc, dividendTaxDue, availableToWithdraw, payPlanned,
+  dividendCalc, dividendTaxDue, availableToWithdraw, payPlanned, searchTx, fold,
 } from '../js/calc.js';
-import { overduePlanned, payPeriod, freeUntilSalary, detectHabits, upcoming, recommendations, salaryFor, salaryPrompt, revenuePrompt } from '../js/advice.js';
+import { backupReminder, overduePlanned, payPeriod, freeUntilSalary, detectHabits, upcoming, recommendations, salaryFor, salaryPrompt, revenuePrompt } from '../js/advice.js';
 import { defaultCategories } from '../js/defaults.js';
 
 const cats = defaultCategories();
@@ -322,4 +322,44 @@ test('plată planificată: plătită cu altă sumă, anuală vs. unică, apare d
     { id: 'd', profile: 'personal', date: '2026-12-01', done: true },
   ] };
   assert.deepEqual(overduePlanned(state, '2026-12-03', 'personal').map((p) => p.id), ['a', 'b']);
+});
+
+test('căutare: fără diacritice, după notă sau categorie, pe cont, cu totaluri pe luni', () => {
+  assert.equal(fold('  Benzină Ștefănești '), 'benzina stefanesti');
+  const tx = [
+    { id: 1, profile: 'personal', type: 'expense', amount: 120.5, category: 'mancare', date: '2026-11-03', note: 'Kaufland' },
+    { id: 2, profile: 'personal', type: 'expense', amount: 80, category: 'mancare', date: '2026-12-01', note: 'kaufland' },
+    { id: 3, profile: 'personal', type: 'expense', amount: 250, category: 'transport', date: '2026-12-02', note: 'Benzină' },
+    { id: 4, profile: 'firma', type: 'expense', amount: 60, category: 'mancare', date: '2026-12-02', note: 'Kaufland birou' },
+    { id: 5, profile: 'personal', type: 'income', amount: 50, category: 'venit-altele', date: '2026-12-02', note: 'Kaufland retur' },
+  ];
+  assert.equal(searchTx(tx, cats, 'k', 'personal'), null); // prea scurt
+  const r = searchTx(tx, cats, 'KAUF', 'personal');
+  assert.deepEqual(r.items.map((t) => t.id), [5, 2, 1]);
+  assert.equal(r.expense, 200.5);
+  assert.equal(r.income, 50);
+  assert.deepEqual(r.months, [
+    { key: '2026-12', count: 2, expense: 80, income: 50 },
+    { key: '2026-11', count: 1, expense: 120.5, income: 0 },
+  ]);
+  assert.deepEqual(searchTx(tx, cats, 'benzina', 'all').items.map((t) => t.id), [3]);
+  assert.equal(searchTx(tx, cats, 'kaufland', 'all').items.length, 4);
+  // după numele categoriei („Mâncare”), fără diacritice
+  assert.deepEqual(searchTx(tx, cats, 'mancare', 'personal').items.map((t) => t.id), [2, 1]);
+});
+
+test('backup: memento după 30 de zile sau la o săptămână de la prima înregistrare', () => {
+  const tx = [{ id: 1, profile: 'personal', type: 'expense', amount: 10, category: 'mancare', date: '2026-11-28', note: '' }];
+  assert.equal(backupReminder({ transactions: [] }, '2026-12-03'), null);
+  assert.equal(backupReminder({ transactions: tx }, '2026-12-03'), null); // abia 5 zile
+  assert.deepEqual(backupReminder({ transactions: tx }, '2026-12-05'), { never: true, days: null });
+  assert.equal(backupReminder({ transactions: tx, lastBackup: '2026-11-10' }, '2026-12-05'), null);
+  assert.deepEqual(backupReminder({ transactions: tx, lastBackup: '2026-11-01' }, '2026-12-05'), { never: false, days: 34 });
+  const st = baseState({ transactions: tx, lastBackup: '2026-11-01' });
+  const rec = recommendations(st, '2026-12-05', 'firma', { limit: 5 }).find((x) => x.id.startsWith('backup-'));
+  assert.ok(rec, 'apare și în contul firmei');
+  assert.equal(rec.actions[0].act, 'export-backup');
+  const hidden = recommendations({ ...st, dismissed: [rec.id] }, '2026-12-20', 'firma', { limit: 5 });
+  assert.ok(!hidden.some((x) => x.id.startsWith('backup-')), '„Am înțeles” îl ascunde în luna asta');
+  assert.ok(recommendations({ ...st, dismissed: [rec.id] }, '2027-01-02', 'firma', { limit: 5 }).some((x) => x.id.startsWith('backup-')), 'revine luna viitoare');
 });

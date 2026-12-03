@@ -249,6 +249,20 @@ export function freeUntilSalary(state, today) {
 // ---------- Recomandări ----------
 const catName = (state, id) => state.categories.find((c) => c.id === id)?.name || id;
 
+/**
+ * E timpul pentru backup? Da, dacă ultimul are cel puțin 30 de zile,
+ * sau dacă n-ai făcut niciunul și prima înregistrare are cel puțin 7 zile.
+ */
+export function backupReminder(state, today) {
+  if (state.lastBackup) {
+    const days = daysBetween(state.lastBackup, today);
+    return days >= 30 ? { never: false, days } : null;
+  }
+  let first = null;
+  for (const t of state.transactions) if (!first || t.date < first) first = t.date;
+  return first && daysBetween(first, today) >= 7 ? { never: true, days: null } : null;
+}
+
 export function recommendations(state, today, profile, { limit = 3, habits = true } = {}) {
   const recs = [];
   const add = (priority, r) => recs.push({ priority, ...r });
@@ -261,6 +275,18 @@ export function recommendations(state, today, profile, { limit = 3, habits = tru
       id: 'start', tone: 'info',
       text: 'Începe cu abonamentele și plățile pe care le știi dinainte. Apoi adaugă cheltuielile pe măsură ce le faci.',
       actions: [{ label: 'Adaugă abonament', act: 'open-add', arg: 'sub' }],
+    });
+  }
+
+  // Backup: datele stau doar pe telefon. Apare în toate conturile; „Am înțeles” îl ascunde până luna viitoare.
+  const backup = backupReminder(state, today);
+  if (backup) {
+    add(12, {
+      id: `backup-${state.lastBackup || 'niciodata'}-${monthKey(today)}`, tone: 'warn',
+      text: backup.never
+        ? 'N-ai făcut încă niciun backup. Datele stau doar pe telefon: dacă îl pierzi sau ștergi aplicația, se pierd. Salvează un backup în iCloud Drive.'
+        : `Ultimul backup e de acum ${backup.days} zile. Fă unul nou, ca să nu pierzi ce ai adăugat de atunci.`,
+      actions: [{ label: 'Fă backup acum', act: 'export-backup' }],
     });
   }
 

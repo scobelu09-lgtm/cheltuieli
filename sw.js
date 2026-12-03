@@ -1,6 +1,6 @@
 // Service worker: păstrează aplicația în cache ca să meargă offline.
 // La fiecare modificare a fișierelor, crește VERSION ca telefonul să ia versiunea nouă.
-const VERSION = 'v1.6.0';
+const VERSION = 'v1.7.0';
 const CACHE = `cheltuieli-${VERSION}`;
 const FILES = [
   './', './index.html', './manifest.webmanifest', './css/app.css',

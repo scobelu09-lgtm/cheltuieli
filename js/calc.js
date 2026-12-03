@@ -61,6 +61,40 @@ export function byProfile(items, profile) {
   return items.filter((x) => x.profile === profile);
 }
 
+/** Text fără diacritice și cu litere mici, ca „benzina” să găsească „Benzină”. */
+export function fold(text) {
+  return String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+/**
+ * Caută în tranzacții după notă sau numele categoriei (min. 2 litere).
+ * Întoarce lista (cele mai noi primele), totalurile și totalul pe fiecare lună.
+ */
+export function searchTx(transactions, categories, query, profile) {
+  const q = fold(query);
+  if (q.length < 2) return null;
+  const catName = new Map(categories.map((c) => [c.id, fold(c.name)]));
+  const items = byProfile(transactions, profile)
+    .filter((t) => fold(t.note).includes(q) || (catName.get(t.category) || '').includes(q))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  let expense = 0;
+  let income = 0;
+  const months = new Map();
+  for (const t of items) {
+    const k = t.date.slice(0, 7);
+    const m = months.get(k) || { key: k, count: 0, expense: 0, income: 0 };
+    m.count++;
+    if (t.type === 'income') { m.income += t.amount; income += t.amount; } else { m.expense += t.amount; expense += t.amount; }
+    months.set(k, m);
+  }
+  return {
+    items,
+    expense: round2(expense),
+    income: round2(income),
+    months: [...months.values()].map((m) => ({ ...m, expense: round2(m.expense), income: round2(m.income) })),
+  };
+}
+
 export function round2(x) {
   return Math.round(x * 100) / 100;
 }

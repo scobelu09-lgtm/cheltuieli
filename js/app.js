@@ -365,6 +365,7 @@ const actions = {
     if (ui.route !== 'statistici') location.hash = '#/statistici';
     else render();
   },
+  'clear-search': () => { ui.query = ''; render(); },
   'firm-year': (y) => { ui.firmYear = Number(y); render(); },
 
   'add-cat': (arg) => {
@@ -517,6 +518,16 @@ document.addEventListener('input', (e) => {
     if (e.target.name === 'wamount') ui.wAmount = e.target.value;
     withdrawals.updateCalc(s, ui);
   }
+  // Căutarea din Statistici: actualizează doar rezultatele, ca tastatura să rămână deschisă.
+  if (e.target.name === 'q' && e.target.closest('.search')) {
+    ui.query = e.target.value;
+    const html = stats.searchResults(s, currentProfile(), ui.query);
+    $('#search-results').innerHTML = html;
+    $('#stats-month').hidden = !!html;
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.name === 'q' && e.target.closest('.search')) e.target.blur();
 });
 
 addEventListener('hashchange', route);
