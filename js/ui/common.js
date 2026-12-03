@@ -34,6 +34,7 @@ export function eventRow(e, { showProfile = false, today } = {}) {
     <span class="row-main"><span class="row-title">${esc(e.title)} ${showProfile ? badge(e.profile) : ''}</span>
       <span class="row-sub">${when} · ${KIND_LABEL[e.kind]}${e.yearly ? ' anual' : ''}</span></span>
     <span class="row-amt ${e.sign > 0 ? 'pos' : ''}">${lei(e.sign * e.amount, { sign: e.sign > 0 })}</span>
+    ${e.kind === 'planned' ? `<button type="button" class="btn small primary" data-act="planned-paid" data-arg="${esc(e.ref)}">Plătit</button>` : ''}
   </li>`;
 }
 

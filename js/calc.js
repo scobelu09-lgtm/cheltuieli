@@ -187,6 +187,20 @@ export function loansSummary(loans, profile) {
   };
 }
 
+/**
+ * Marchează o plată planificată ca plătită cu suma și data reale.
+ * Întoarce cheltuiala de înregistrat; plata anuală trece pe anul următor, cea unică se închide.
+ */
+export function payPlanned(p, { amount, date }, makeId) {
+  const tx = {
+    id: makeId(), profile: p.profile, type: 'expense', amount: round2(amount), category: p.category,
+    date, note: p.name, planId: p.id,
+  };
+  if (p.yearly) p.date = addMonths(p.date, 12);
+  else p.done = true;
+  return tx;
+}
+
 /** Ratele scadente (<= azi) devin cheltuieli; scade numărul de rate rămase. */
 export function chargeDueLoans(loans, today, makeId) {
   const created = [];

@@ -216,7 +216,7 @@ export function upcoming(state, from, to, profile) {
 }
 
 export function overduePlanned(state, today, profile) {
-  return byProfile(state.planned || [], profile).filter((p) => !p.done && p.date < today);
+  return byProfile(state.planned || [], profile).filter((p) => !p.done && p.date <= today);
 }
 
 /** Cât îți rămâne liber (personal) până la următorul salariu. */

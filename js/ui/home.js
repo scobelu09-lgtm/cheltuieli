@@ -108,14 +108,15 @@ export function render({ s, profile, today, ui }) {
   if (overdue.length) {
     parts.push(card('De confirmat', `<ul class="list">${overdue.map((p) => `<li class="row">
       <span class="row-ic">📌</span>
-      <span class="row-main"><span class="row-title">${esc(p.name)}</span><span class="row-sub">era pe ${shortDate(p.date)} · ${lei(p.amount)}</span></span>
+      <span class="row-main"><span class="row-title">${esc(p.name)}</span><span class="row-sub">${p.date === today ? 'e azi' : `era pe ${shortDate(p.date)}`} · ${lei(p.amount)}</span></span>
       <span class="row-btns"><button type="button" class="btn small primary" data-act="planned-paid" data-arg="${p.id}">Plătit</button>
       <button type="button" class="btn small ghost" data-act="planned-skip" data-arg="${p.id}">Nu</button></span>
     </li>`).join('')}</ul>`));
   }
 
   // 4. Ce urmează
-  const ev = upcoming(s, today, addDays(today, 30), profile);
+  // Plățile planificate de azi stau deja în „De confirmat”, nu le arăta de două ori.
+  const ev = upcoming(s, today, addDays(today, 30), profile).filter((e) => !(e.kind === 'planned' && e.date <= today));
   // O singură întrebare despre obiceiuri odată, ca să nu te bombardeze.
   const habit = detectHabits(s, today).find((h) => profile === 'all' || h.profile === profile);
   const habitHtml = habit ? `<div class="habit-ask">

@@ -4,9 +4,9 @@ import {
   addMonths, monthTotals, byCategory, subMonthlyCost, subscriptionsSummary, subOccurrences,
   chargeDueSubscriptions, budgetStatus, rule503020, goalMonthlyNeeded, cassOnDividends,
   firmYear, microDueDate, parseAmount, DEFAULT_TAX, loanOccurrences, loanInfo, loansSummary, chargeDueLoans,
-  dividendCalc, dividendTaxDue, availableToWithdraw,
+  dividendCalc, dividendTaxDue, availableToWithdraw, payPlanned,
 } from '../js/calc.js';
-import { payPeriod, freeUntilSalary, detectHabits, upcoming, recommendations, salaryFor, salaryPrompt, revenuePrompt } from '../js/advice.js';
+import { overduePlanned, payPeriod, freeUntilSalary, detectHabits, upcoming, recommendations, salaryFor, salaryPrompt, revenuePrompt } from '../js/advice.js';
 import { defaultCategories } from '../js/defaults.js';
 
 const cats = defaultCategories();
@@ -299,4 +299,27 @@ test('retrageri: dividende, impozit, CASS și cât mai poți retrage', () => {
   assert.deepEqual(firmEv.map((e) => [e.date, e.amount]), [['2027-01-25', 4800]]);
   const persEv = upcoming(st, '2027-05-01', '2027-05-31', 'personal').filter((e) => e.kind === 'tax');
   assert.deepEqual(persEv.map((e) => [e.date, e.amount]), [['2027-05-25', 2430]]);
+});
+
+test('plată planificată: plătită cu altă sumă, anuală vs. unică, apare de azi la confirmare', () => {
+  let n = 0;
+  const id = () => 'id' + (++n);
+  const once = { id: 'p1', profile: 'personal', name: 'Revizie', amount: 800, category: 'transport', date: '2026-12-10', yearly: false, done: false };
+  const tx = payPlanned(once, { amount: 650.5, date: '2026-12-09' }, id);
+  assert.deepEqual(tx, { id: 'id1', profile: 'personal', type: 'expense', amount: 650.5, category: 'transport', date: '2026-12-09', note: 'Revizie', planId: 'p1' });
+  assert.equal(once.done, true);
+
+  const rca = { id: 'p2', profile: 'personal', name: 'RCA', amount: 1200, category: 'transport', date: '2026-12-03', yearly: true, done: false };
+  payPlanned(rca, { amount: 1100, date: '2026-12-03' }, id);
+  assert.equal(rca.date, '2027-12-03');
+  assert.equal(rca.done, false);
+  assert.equal(rca.amount, 1200); // planul pe anul viitor rămâne cel inițial
+
+  const state = { planned: [
+    { id: 'a', profile: 'personal', date: '2026-12-03', done: false },
+    { id: 'b', profile: 'personal', date: '2026-12-02', done: false },
+    { id: 'c', profile: 'personal', date: '2026-12-04', done: false },
+    { id: 'd', profile: 'personal', date: '2026-12-01', done: true },
+  ] };
+  assert.deepEqual(overduePlanned(state, '2026-12-03', 'personal').map((p) => p.id), ['a', 'b']);
 });

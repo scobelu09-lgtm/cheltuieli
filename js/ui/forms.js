@@ -1,6 +1,6 @@
 // Formulare afișate în „sheet” (panou de jos) și salvarea lor.
-import { parseAmount, todayISO, parseISO, round2, dividendCalc, withdrawalsInYear, DEFAULT_TAX } from '../calc.js';
-import { esc } from '../format.js';
+import { parseAmount, todayISO, parseISO, round2, dividendCalc, withdrawalsInYear, DEFAULT_TAX, payPlanned, addMonths } from '../calc.js';
+import { esc, lei, longDate } from '../format.js';
 import { seg, categoryChips, cat } from './common.js';
 
 const PROFILES = [['personal', 'Personal'], ['firma', 'Firmă']];
@@ -127,7 +127,21 @@ export function plannedForm(s, p, profile = 'personal') {
     <input type="hidden" name="type" value="expense">
     ${categoryChips(s, v.category)}
     <label class="check"><input type="checkbox" name="yearly" ${v.yearly ? 'checked' : ''}> Se repetă în fiecare an</label>
+    ${p && !p.done ? `<button type="button" class="btn wide" data-act="planned-paid" data-arg="${p.id}">✅ Am plătit-o</button>` : ''}
     ${footer(!!p, 'del-planned', p?.id, p ? 'Salvează' : 'Adaugă')}
+  </form>`;
+}
+
+/** „Plătit”: suma și data se pot schimba (de ex. a ieșit mai puțin decât ai planificat). */
+export function payPlannedForm(p, today) {
+  const date = p.date <= today ? p.date : today;
+  return `<form data-form="payPlanned" data-id="${p.id}">
+    <h3 class="sheet-title">Plătit: ${esc(p.name)}</h3>
+    ${amountField(p.amount, 'Cât ai plătit (lei)')}
+    <p class="hint">Planificat: ${lei(p.amount)}. Dacă a ieșit altă sumă, schimb-o aici.</p>
+    ${dateField('date', 'Când ai plătit', date)}
+    ${p.yearly ? `<p class="hint">Se repetă anual: următoarea apare pe ${longDate(addMonths(p.date, 12))}.</p>` : ''}
+    <div class="sheet-actions"><button type="button" class="btn" data-act="close-sheet">Anulează</button><button class="btn primary">Am plătit</button></div>
   </form>`;
 }
 
@@ -288,6 +302,18 @@ export const handlers = {
     });
     app.closeSheet();
     app.toast('Plată planificată salvată');
+  },
+
+  payPlanned(form, fd, app) {
+    const amount = num(fd.get('amount'));
+    if (!(amount > 0)) { app.toast('Scrie cât ai plătit'); form.amount?.focus(); return; }
+    const date = req(fd, 'date') || todayISO();
+    app.update((s) => {
+      const p = s.planned.find((x) => x.id === form.dataset.id);
+      if (p) s.transactions.push(payPlanned(p, { amount, date }, app.uid));
+    });
+    app.closeSheet();
+    app.toast('Trecut la cheltuieli');
   },
 
   habit(form, fd, app) {

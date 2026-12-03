@@ -304,13 +304,11 @@ const actions = {
     update((st) => { st.planned = st.planned.filter((x) => x.id !== id); });
     closeSheet();
   },
-  'planned-paid': (id) => update((st) => {
-    const p = findBy(st.planned, id);
-    st.transactions.push({ id: uid(), profile: p.profile, type: 'expense', amount: p.amount, category: p.category, date: ui.today, note: p.name, planId: p.id });
-    if (p.yearly) p.date = addMonths(p.date, 12);
-    else p.done = true;
-    toast('Trecut la cheltuieli');
-  }),
+  // „Plătit” deschide o fereastră în care poți corecta suma și data.
+  'planned-paid': (id) => {
+    const p = findBy(s.planned, id);
+    if (p) openSheet(forms.payPlannedForm(p, ui.today), { focus: false });
+  },
   'planned-skip': (id) => update((st) => {
     const p = findBy(st.planned, id);
     if (p.yearly) p.date = addMonths(p.date, 12);
