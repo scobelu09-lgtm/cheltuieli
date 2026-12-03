@@ -93,45 +93,58 @@ function short(n) {
   return `${s}${Math.round(a).toLocaleString('ro-RO')}`;
 }
 
-const cut = (text, n = 9) => (text.length > n ? `${text.slice(0, n - 1)}…` : text);
+/** Culorile seriilor, în aceeași ordine ca --s1…--s5 (pentru PDF, unde nu există variabile CSS). */
+export const SERIES_HEX = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4'];
+export const OTHER_HEX = '#b9b8b0';
+export const SAVED_HEX = '#0f766e';
 
 /**
- * Cascadă: pornește de la venit și scade pas cu pas până la cât a rămas.
- * steps: [{label, amount, kind: 'income' | 'out' | 'save' | 'left'}]; la „out”/„save” amount e pozitiv (se scade).
+ * Felii pentru pie: cele mai mari 5 categorii, „Restul”, apoi (opțional) banii puși deoparte.
+ * items: [{label, icon, value}] sortate descrescător. Fiecare felie are culoare CSS și hex.
  */
-export function waterfall(steps) {
-  const W = 340;
-  const H = 196;
-  const top = 8;
-  const plotH = H - top - 34;
-  let level = 0;
-  const bars = steps.map((st) => {
-    let a;
-    let b;
-    if (st.kind === 'income') { a = 0; b = st.amount; level = st.amount; }
-    else if (st.kind === 'left') { a = 0; b = st.amount; }
-    else { a = level; b = level - st.amount; level = b; }
-    return { ...st, lo: Math.min(a, b), hi: Math.max(a, b), end: b };
-  });
-  const lo = Math.min(0, ...bars.map((x) => x.lo));
-  const hi = Math.max(1, ...bars.map((x) => x.hi));
-  const y = (v) => top + ((hi - v) / (hi - lo)) * plotH;
-  const step = W / bars.length;
-  const bw = Math.min(30, step - 12);
-  const color = { income: 'var(--s3)', out: 'var(--neg)', save: 'var(--accent)' };
-  const body = bars.map((x, i) => {
-    const bx = i * step + (step - bw) / 2;
-    const fill = x.kind === 'left' ? (x.amount < 0 ? 'var(--neg)' : 'var(--s1)') : color[x.kind];
-    const h = Math.max(1.5, y(x.lo) - y(x.hi));
-    const link = i < bars.length - 1 && x.kind !== 'left'
-      ? `<line x1="${bx + bw}" x2="${(i + 1) * step + (step - bw) / 2}" y1="${y(x.end)}" y2="${y(x.end)}" class="wf-link"/>` : '';
-    const val = x.kind === 'out' || x.kind === 'save' ? -x.amount : x.amount;
-    return `<rect x="${bx}" y="${y(x.hi)}" width="${bw}" height="${h}" rx="3" fill="${fill}"><title>${esc(x.label)}: ${lei(val)}</title></rect>${link}
-      <text x="${i * step + step / 2}" y="${H - 18}" text-anchor="middle" class="axis-lbl">${esc(cut(x.label))}</text>
-      <text x="${i * step + step / 2}" y="${H - 4}" text-anchor="middle" class="wf-val">${short(val)}</text>`;
+export function pieSlices(items, saved = 0) {
+  const top = items.filter((x) => x.value > 0);
+  const slices = top.slice(0, MAX_SLICES).map((x, i) => ({ ...x, color: `var(--s${i + 1})`, hex: SERIES_HEX[i] }));
+  const rest = top.slice(MAX_SLICES).reduce((a, x) => a + x.value, 0);
+  if (rest > 0) slices.push({ label: 'Restul', icon: '…', value: rest, color: 'var(--s-other)', hex: OTHER_HEX });
+  if (saved > 0) slices.push({ label: 'Pus deoparte', icon: '🎯', value: saved, color: 'var(--accent)', hex: SAVED_HEX });
+  const total = slices.reduce((a, x) => a + x.value, 0);
+  return slices.map((x) => ({ ...x, pct: total ? x.value / total : 0 }));
+}
+
+/** Grafic pie (cerc plin) cu legendă: sumă și procent pe fiecare felie. */
+export function pie(slices) {
+  const total = slices.reduce((a, x) => a + x.value, 0);
+  if (total <= 0) return '<p class="empty">Nicio cheltuială în luna aceasta.</p>';
+  const R = 76;
+  const C = 80;
+  let angle = -Math.PI / 2;
+  const pt = (a) => `${(C + R * Math.cos(a)).toFixed(2)},${(C + R * Math.sin(a)).toFixed(2)}`;
+  const parts = slices.map((x) => {
+    const title = `<title>${esc(x.label)}: ${lei(x.value)} (${Math.round(x.pct * 100)}%)</title>`;
+    if (x.value >= total) return `<circle cx="${C}" cy="${C}" r="${R}" fill="${x.color}">${title}</circle>`;
+    const a0 = angle;
+    angle += (x.value / total) * 2 * Math.PI;
+    const large = angle - a0 > Math.PI ? 1 : 0;
+    return `<path d="M${C},${C} L${pt(a0)} A${R},${R} 0 ${large} 1 ${pt(angle)} Z" fill="${x.color}" class="pie-slice">${title}</path>`;
   }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" class="bars wf" role="img" aria-label="${esc(steps.map((x) => `${x.label} ${Math.round(x.amount)}`).join(', '))}">
-    <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" class="axis"/>${body}</svg>`;
+  // Procentul direct pe felie, dacă felia e destul de mare.
+  angle = -Math.PI / 2;
+  const labels = slices.map((x) => {
+    const mid = angle + (x.value / total) * Math.PI;
+    angle += (x.value / total) * 2 * Math.PI;
+    if (x.pct < 0.08) return '';
+    return `<text x="${(C + R * 0.62 * Math.cos(mid)).toFixed(1)}" y="${(C + R * 0.62 * Math.sin(mid) + 4).toFixed(1)}" text-anchor="middle" class="pie-pct">${Math.round(x.pct * 100)}%</text>`;
+  }).join('');
+  const legend = slices.map((x) => `
+    <li><span class="dot" style="background:${x.color}"></span>
+      <span class="lg-label">${esc(x.icon || '')} ${esc(x.label)}</span>
+      <span class="lg-val">${lei(x.value)}</span>
+      <span class="lg-pct">${Math.round(x.pct * 100)}%</span></li>`).join('');
+  return `<div class="donut pie">
+    <svg viewBox="0 0 160 160" role="img" aria-label="${esc(slices.map((x) => `${x.label} ${Math.round(x.pct * 100)}%`).join(', '))}">${parts}${labels}</svg>
+    <ul class="legend">${legend}</ul>
+  </div>`;
 }
 
 /** Cheltuieli pe săptămânile lunii. weeks: [{from, to, total}] */

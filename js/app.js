@@ -5,7 +5,8 @@ import { addMonths, chargeDueSubscriptions, chargeDueLoans, todayISO, monthKey, 
 import { detectHabits, payPeriod, salaryFor } from './advice.js';
 import * as withdrawals from './ui/withdrawals.js';
 import * as goals from './ui/goals.js';
-import { lei, monthLabel } from './format.js';
+import { lei, monthLabel, longDate, esc as escHtml } from './format.js';
+import { summaryPdf } from './pdf.js';
 import * as home from './ui/home.js';
 import * as stats from './ui/stats.js';
 import * as subs from './ui/subs.js';
@@ -372,6 +373,30 @@ const actions = {
     ui.summaryMonth = key || summary.defaultMonth(ui.today);
     if (ui.route !== 'rezumat') location.hash = '#/rezumat';
     else render();
+  },
+  // PDF: întâi îl pregătim, apoi butonul „Salvează sau trimite” deschide meniul de partajare
+  // (iPhone-ul cere ca partajarea să pornească direct dintr-o apăsare).
+  'summary-pdf': async (key, btn) => {
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ Pregătesc PDF-ul…'; }
+    const profile = currentProfile();
+    try {
+      const r = summary.report(s, profile, key || summary.defaultMonth(ui.today), ui.today);
+      const blob = await summaryPdf(r, { generated: `Generat pe ${longDate(ui.today)}` });
+      ui.pdf = { blob, name: `rezumat-${r.key}-${profile === 'all' ? 'total' : profile}.pdf` };
+      openSheet(`<h3 class="sheet-title">📄 PDF-ul e gata</h3>
+        <p class="hint">Rezumatul lunii ${escHtml(r.month)} · ${escHtml(r.account)} (${Math.max(1, Math.round(blob.size / 1024))} KB).
+          Alege „Salvează în Fișiere” ca să-l păstrezi, sau trimite-l pe e-mail ori WhatsApp.</p>
+        <button type="button" class="btn primary wide" data-act="share-pdf">📤 Salvează sau trimite</button>
+        <button type="button" class="btn wide sum-close" data-act="close-sheet">Închide</button>`, { focus: false });
+    } catch (e) {
+      console.error(e);
+      toast('Nu am putut face PDF-ul. Încearcă din nou.');
+    } finally {
+      if (btn?.isConnected) { btn.disabled = false; btn.textContent = '📄 Descarcă PDF'; }
+    }
+  },
+  'share-pdf': () => {
+    if (ui.pdf) shareOrDownload(ui.pdf.blob, ui.pdf.name, 'application/pdf');
   },
   'summary-month': (key) => {
     if (key > monthKey(ui.today)) return;

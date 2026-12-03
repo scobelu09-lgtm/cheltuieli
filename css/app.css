@@ -402,7 +402,6 @@ main { contain: layout style; }
 .sum-tbl tr[data-act] { cursor: pointer; }
 .sum-tbl .muted { color: var(--muted); white-space: nowrap; }
 .tbl th.num { text-align: right; }
-.wf .wf-link { stroke: var(--muted); stroke-dasharray: 2 2; }
 .wf-val { font-size: 10px; fill: var(--ink); font-weight: 600; }
 .sum-goals { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .sum-goals .line { padding: 0 0 4px; font-size: 14px; }
@@ -414,3 +413,8 @@ main { contain: layout style; }
 .summary-card .sc-body { flex: 1; min-width: 0; }
 .summary-card .sc-title { font-weight: 700; margin: 0; }
 .summary-card .sc-sub { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.pie svg { width: 170px; height: 170px; }
+.pie-pct { font-size: 11px; font-weight: 700; fill: #fff; pointer-events: none; }
+.pie-slice { stroke: var(--surface); stroke-width: 1.5; }
+.sum-pdf { margin-top: 12px; }
+.sum-close { margin-top: 10px; }
