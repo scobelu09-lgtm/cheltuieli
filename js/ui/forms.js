@@ -1,5 +1,5 @@
 // Formulare afișate în „sheet” (panou de jos) și salvarea lor.
-import { parseAmount, todayISO, parseISO, round2, dividendCalc, withdrawalsInYear, DEFAULT_TAX, payPlanned, addMonths } from '../calc.js';
+import { parseAmount, todayISO, parseISO, round2, dividendCalc, withdrawalsInYear, DEFAULT_TAX, payPlanned, addMonths, linkedPriceChange } from '../calc.js';
 import { esc, lei, longDate } from '../format.js';
 import { seg, categoryChips, cat } from './common.js';
 
@@ -132,6 +132,17 @@ export function plannedForm(s, p, profile = 'personal') {
   </form>`;
 }
 
+/** După ce corectezi suma unei plăți de abonament sau de rată: s-a schimbat și prețul? */
+export function priceChangeSheet(c) {
+  const per = c.yearly ? '/an' : '/lună';
+  const isSub = c.kind === 'sub';
+  return `<h3 class="sheet-title">${isSub ? 'S-a scumpit' : 'S-a schimbat rata la'} «${esc(c.name)}»?</h3>
+    <p class="price-change">${isSub ? 'Abonamentul e trecut' : 'Creditul e trecut'} cu <b>${lei(c.old)}${per}</b>, iar plata asta a fost <b>${lei(c.amount)}</b>.</p>
+    <p class="hint">Dacă da, de la următoarea plată (${longDate(c.next)}) se trece automat cu ${lei(c.amount)}. Plățile de dinainte rămân cum sunt.</p>
+    <button type="button" class="btn primary wide" data-act="linked-amount" data-arg="${c.kind}:${esc(c.id)}:${c.amount}">Da, de acum ${lei(c.amount)}${per}</button>
+    <button type="button" class="btn wide sum-close" data-act="close-sheet">Nu, doar plata asta a fost altfel</button>`;
+}
+
 /** „Plătit”: suma și data se pot schimba (de ex. a ieșit mai puțin decât ai planificat). */
 export function payPlannedForm(p, today) {
   const date = p.date <= today ? p.date : today;
@@ -216,6 +227,9 @@ export const handlers = {
     if (!c) return;
     const id = form.dataset.id;
     const data = { ...c, type: fd.get('type'), date: req(fd, 'date') || todayISO(), note: req(fd, 'note') };
+    // Ai schimbat suma unei plăți de abonament/rată? Întrebăm dacă s-a schimbat și prețul.
+    const orig = id ? app.state.transactions.find((t) => t.id === id) : null;
+    const change = orig && orig.amount !== data.amount ? linkedPriceChange(app.state, { ...orig, ...data }, data.amount) : null;
     app.update((s) => {
       if (id) {
         const i = s.transactions.findIndex((t) => t.id === id);
@@ -224,6 +238,7 @@ export const handlers = {
     });
     app.closeSheet();
     app.toast(id ? 'Salvat' : data.type === 'income' ? 'Venit adăugat' : 'Cheltuială adăugată');
+    if (change) app.openSheet(priceChangeSheet(change), { focus: false });
   },
 
   sub(form, fd, app) {

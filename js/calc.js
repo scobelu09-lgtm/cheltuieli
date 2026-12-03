@@ -296,6 +296,25 @@ export function loansSummary(loans, profile) {
 }
 
 /**
+ * Ai corectat suma unei plăți venite dintr-un abonament sau dintr-o rată de credit?
+ * Dacă abonamentul/creditul (încă activ) are altă sumă, întoarce ce se poate actualiza; altfel null.
+ */
+export function linkedPriceChange(state, tx, newAmount) {
+  if (!tx || tx.type === 'income' || !(newAmount > 0)) return null;
+  if (tx.subId) {
+    const sub = (state.subscriptions || []).find((x) => x.id === tx.subId);
+    if (!sub || sub.active === false || round2(sub.amount) === round2(newAmount)) return null;
+    return { kind: 'sub', id: sub.id, name: sub.name, old: sub.amount, amount: round2(newAmount), next: sub.nextRenewal, yearly: sub.cycle === 'yearly' };
+  }
+  if (tx.loanId) {
+    const loan = (state.loans || []).find((x) => x.id === tx.loanId);
+    if (!loan || !(loan.remaining > 0) || round2(loan.payment) === round2(newAmount)) return null;
+    return { kind: 'loan', id: loan.id, name: loan.name, old: loan.payment, amount: round2(newAmount), next: loan.nextDue, yearly: false };
+  }
+  return null;
+}
+
+/**
  * Marchează o plată planificată ca plătită cu suma și data reale.
  * Întoarce cheltuiala de înregistrat; plata anuală trece pe anul următor, cea unică se închide.
  */

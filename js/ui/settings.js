@@ -74,6 +74,6 @@ export function render({ s, ui, today, profile }) {
     <li>Deschide aplicația de pe ecran. Merge și fără internet.</li></ol>`)}
 
   ${card('Zona periculoasă', `<button type="button" class="btn danger" data-act="wipe">Șterge toate datele</button>`)}
-  <p class="version">Cheltuieli · v1.10</p>
+  <p class="version">Cheltuieli · v1.11</p>
   `;
 }

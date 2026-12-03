@@ -4,7 +4,7 @@ import {
   addMonths, monthTotals, byCategory, subMonthlyCost, subscriptionsSummary, subOccurrences,
   chargeDueSubscriptions, budgetStatus, rule503020, goalMonthlyNeeded, cassOnDividends,
   firmYear, microDueDate, parseAmount, DEFAULT_TAX, loanOccurrences, loanInfo, loansSummary, chargeDueLoans,
-  dividendCalc, dividendTaxDue, availableToWithdraw, payPlanned, searchTx, fold, monthSummary,
+  dividendCalc, dividendTaxDue, availableToWithdraw, payPlanned, searchTx, fold, monthSummary, linkedPriceChange,
 } from '../js/calc.js';
 import { backupReminder, overduePlanned, payPeriod, freeUntilSalary, detectHabits, upcoming, recommendations, salaryFor, salaryPrompt, revenuePrompt } from '../js/advice.js';
 import { defaultCategories } from '../js/defaults.js';
@@ -404,4 +404,24 @@ test('rezumatul lunii: economiile separat, categorii vs. luna trecută și buget
   assert.deepEqual(all.split.firma, { income: 5000, expense: 400, saved: 0, left: 4600 });
   assert.equal(all.split.personal.left, 4250);
   assert.equal(monthSummary(st, '2027-02', 'personal').weeks.length, 4); // februarie are 28 de zile
+});
+
+test('abonament scumpit / rată schimbată: propune noua sumă doar când are sens', () => {
+  const st = {
+    subscriptions: [
+      { id: 'n', name: 'Netflix', amount: 55, cycle: 'monthly', nextRenewal: '2027-01-05', active: true },
+      { id: 'o', name: 'Vechi', amount: 20, cycle: 'monthly', nextRenewal: '2027-01-05', active: false },
+      { id: 'y', name: 'iCloud', amount: 120, cycle: 'yearly', nextRenewal: '2027-12-01', active: true },
+    ],
+    loans: [{ id: 'l', name: 'Ipotecar', payment: 2100, nextDue: '2027-01-15', remaining: 200 }, { id: 'd', name: 'Gata', payment: 500, nextDue: '2027-01-15', remaining: 0 }],
+  };
+  const tx = (extra) => ({ id: 't', type: 'expense', amount: 55, ...extra });
+  assert.deepEqual(linkedPriceChange(st, tx({ subId: 'n' }), 62.5), { kind: 'sub', id: 'n', name: 'Netflix', old: 55, amount: 62.5, next: '2027-01-05', yearly: false });
+  assert.equal(linkedPriceChange(st, tx({ subId: 'n' }), 55), null, 'aceeași sumă');
+  assert.equal(linkedPriceChange(st, tx({ subId: 'o' }), 25), null, 'abonament oprit');
+  assert.equal(linkedPriceChange(st, tx({ subId: 'y' }), 130).yearly, true);
+  assert.equal(linkedPriceChange(st, tx({ loanId: 'l' }), 2180).kind, 'loan');
+  assert.equal(linkedPriceChange(st, tx({ loanId: 'd' }), 450), null, 'credit terminat');
+  assert.equal(linkedPriceChange(st, tx({}), 70), null, 'cheltuială obișnuită');
+  assert.equal(linkedPriceChange(st, tx({ subId: 'n', type: 'income' }), 70), null);
 });

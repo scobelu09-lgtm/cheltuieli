@@ -423,3 +423,4 @@ main { contain: layout style; }
 #toast.has-undo { display: flex; align-items: center; gap: 14px; padding: 6px 6px 6px 16px; width: max-content; }
 .toast-undo { border: 0; background: none; color: var(--accent-soft, #9fe1cb); font: inherit; font-weight: 800; font-size: 15px; padding: 10px 12px; min-height: 44px; border-radius: 10px; cursor: pointer; }
 .toast-undo:active { opacity: .6; }
+.price-change { font-size: 16px; line-height: 1.45; margin: 4px 0 0; }

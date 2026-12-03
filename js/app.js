@@ -71,7 +71,7 @@ function update(fn, { chargeSubs: charge = false } = {}) {
   render();
 }
 
-const app = { update, uid, toast, closeSheet, ui, get state() { return s; } };
+const app = { update, uid, toast, openSheet, closeSheet, ui, get state() { return s; } };
 
 // ---------- Randare ----------
 function currentProfile() {
@@ -303,6 +303,20 @@ const actions = {
     });
   },
 
+  // Abonament scumpit / rată schimbată: noua sumă se folosește de la următoarea plată.
+  'linked-amount': (arg) => {
+    const [kind, id, amount] = String(arg).split(':');
+    const value = Number(amount);
+    if (!(value > 0)) return;
+    update((st) => {
+      const item = kind === 'sub' ? findBy(st.subscriptions, id) : findBy(st.loans, id);
+      if (!item) return;
+      if (kind === 'sub') item.amount = value;
+      else item.payment = value;
+    });
+    closeSheet();
+    toast(kind === 'sub' ? 'Abonament actualizat' : 'Rata actualizată');
+  },
   'pay-tab': (tab) => { ui.payTab = tab; render(); },
   'budget-profile': (p) => { ui.budgetProfile = p; render(); },
   'toggle-upcoming': () => { ui.allUpcoming = !ui.allUpcoming; render(); },
